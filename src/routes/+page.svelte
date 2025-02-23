@@ -3,8 +3,8 @@
 	import { Scale } from 'tonal';
 
 	import Note from '$lib/ui/Note.svelte';
-	import { getNote, getNotesOfScale, MODES, NOTE_NAMES, type Mode } from '$lib/utils/noteHelpers';
-	import { scale } from 'svelte/transition';
+	import { getNote, NOTE_NAMES } from '$lib/utils/noteHelpers';
+	import Keys from '$lib/ui/Keys.svelte';
 
 	const mode = $state({
 		tonic: 'C',
@@ -13,8 +13,6 @@
 
 	const currentScale = $derived(Scale.get(`${mode.tonic}4 ${mode.current}`));
 	const currentScaleNotes = $derived(currentScale.notes.map((note) => getNote(note)));
-
-	$inspect(currentScale);
 
 	const devices = $state({
 		all: [] as string[],
@@ -65,32 +63,28 @@
 		<p>Selected device: {devices.current}</p>
 	{/if} -->
 
-	<h2>Scale</h2>
+	<div>
+		<select bind:value={mode.tonic}>
+			{#each NOTE_NAMES as note}
+				<option value={note}>{note}</option>
+			{/each}
+		</select>
 
-	<select bind:value={mode.tonic}>
-		{#each NOTE_NAMES as note}
-			<option value={note}>{note}</option>
-		{/each}
-	</select>
-
-	<!-- <select bind:value={mode.current}>
-		{#each MODES as mode}
-			<option value={mode}>{mode}</option>
-		{/each}
-	</select> -->
-
-	<select bind:value={mode.current}>
-		{#each Scale.names() as mode}
-			<option value={mode}>{mode}</option>
-		{/each}
-	</select>
-
-	<h3>Notes of the scale</h3>
+		<select bind:value={mode.current}>
+			{#each Scale.names() as mode}
+				<option value={mode}>{mode}</option>
+			{/each}
+		</select>
+	</div>
 
 	<div class="notes-in-current-scale">
 		{#each currentScaleNotes as note}
 			<Note name={note.name} accidental={note.accidental} />
 		{/each}
+	</div>
+
+	<div>
+		<Keys notes={currentScaleNotes.map((n) => `${n.name}${n.accidental ?? ''}`)} />
 	</div>
 
 	<!-- <h2>Playing notes</h2>
@@ -102,6 +96,11 @@
 </main>
 
 <style>
+	main {
+		display: grid;
+		gap: 1rem;
+	}
+
 	.notes {
 		display: flex;
 		flex-wrap: wrap;
