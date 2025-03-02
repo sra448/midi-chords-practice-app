@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { type Note as NoteType, WebMidi } from 'webmidi';
+	// import { WebMidi } from 'webmidi';
 	import { Scale } from 'tonal';
 
+	import Stave from '$lib/ui/Stave.svelte';
 	import Note from '$lib/ui/Note.svelte';
-	import { getNote, NOTE_NAMES } from '$lib/utils/noteHelpers';
 	import Keys from '$lib/ui/Keys.svelte';
+	import { NOTE_NAMES } from '$lib/utils/noteHelpers';
 
 	const mode = $state({
 		tonic: 'C',
@@ -12,58 +13,61 @@
 	});
 
 	const currentScale = $derived(Scale.get(`${mode.tonic}4 ${mode.current}`));
-	const currentScaleNotes = $derived(currentScale.notes.map((note) => getNote(note)));
 
 	const devices = $state({
 		all: [] as string[],
 		current: null as string | null
 	});
 
-	const playingNotes = $state({} as Record<string, NoteType>);
+	// const playingNotes = $state({} as Record<string, NoteType>);
 
-	const playingNotesInOrder = $derived(
-		Object.values(playingNotes).toSorted((a, b) => a.number - b.number)
-	);
+	// const playingNotesInOrder = $derived(
+	// 	Object.values(playingNotes).toSorted((a, b) => a.number - b.number)
+	// );
 
-	WebMidi.enable()
-		.then(onEnabled)
-		.catch((err) => alert(err));
+	// WebMidi.enable()
+	// 	.then(onEnabled)
+	// 	.catch((err) => alert(err));
 
-	function onEnabled() {
-		devices.all = WebMidi.inputs.map((input) => input.name);
-		devices.current = devices.all[0];
-	}
+	// function onEnabled() {
+	// 	devices.all = WebMidi.inputs.map((input) => input.name);
+	// 	devices.current = devices.all[0];
+	// }
 
-	$effect(() => {
-		if (devices.current) {
-			const input = WebMidi.getInputByName(devices.current);
-			if (input) {
-				input.addListener('noteon', (e) => {
-					playingNotes[e.note.number] = e.note;
-				});
+	// $effect(() => {
+	// 	if (devices.current) {
+	// 		const input = WebMidi.getInputByName(devices.current);
+	// 		if (input) {
+	// 			input.addListener('noteon', (e) => {
+	// 				playingNotes[e.note.number] = getNote(
+	// 					`${e.note.name}${e.note.accidental ?? ''}${e.note.octave}`
+	// 				);
+	// 			});
 
-				input.addListener('noteoff', (e) => {
-					delete playingNotes[e.note.number];
-				});
-			}
-		}
-	});
+	// 			input.addListener('noteoff', (e) => {
+	// 				delete playingNotes[e.note.number];
+	// 			});
+	// 		}
+	// 	}
+	// });
+
+	$inspect({ notes: currentScale.notes });
 </script>
 
 <main>
-	<!-- <h1>MIDI Chords Experiment</h1>
+	<section>
+		{#if devices.all.length === 0}
+			No devices found
+		{:else}
+			{#each devices.all as device}
+				<input type="radio" bind:group={devices.current} value={device} id={device} />
+				<label for={device}>{device}</label>
+			{/each}
+			Selected device: {devices.current}
+		{/if}
+	</section>
 
-	{#if devices.all.length === 0}
-		<p>No devices found</p>
-	{:else}
-		{#each devices.all as device}
-			<input type="radio" bind:group={devices.current} value={device} id={device} />
-			<label for={device}>{device}</label>
-		{/each}
-		<p>Selected device: {devices.current}</p>
-	{/if} -->
-
-	<div>
+	<section>
 		<select bind:value={mode.tonic}>
 			{#each NOTE_NAMES as note}
 				<option value={note}>{note}</option>
@@ -75,24 +79,27 @@
 				<option value={mode}>{mode}</option>
 			{/each}
 		</select>
-	</div>
+	</section>
 
-	<div class="notes-in-current-scale">
-		{#each currentScaleNotes as note}
-			<Note name={note.name} accidental={note.accidental} />
+	<section class="notes-in-current-scale">
+		{#each currentScale.notes as note}
+			<Note name={note} noOctave />
 		{/each}
-	</div>
+	</section>
 
-	<div>
-		<Keys notes={currentScaleNotes.map((n) => `${n.name}${n.accidental ?? ''}`)} />
-	</div>
+	<section>
+		<Keys notes={currentScale.notes} />
+	</section>
 
-	<!-- <h2>Playing notes</h2>
-	<div class="notes">
+	<!-- <section class="notes">
 		{#each playingNotesInOrder as note (note.number)}
 			<Note name={note.name} accidental={note.accidental} octave={note.octave} />
 		{/each}
-	</div> -->
+	</section> -->
+
+	<section>
+		<Stave notes={currentScale.notes} />
+	</section>
 </main>
 
 <style>

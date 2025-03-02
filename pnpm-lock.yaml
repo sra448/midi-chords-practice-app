@@ -11,6 +11,9 @@ importers:
       tonal:
         specifier: ^6.4.0
         version: 6.4.0
+      vexflow:
+        specifier: ^4.2.5
+        version: 4.2.5
       webmidi:
         specifier: ^3.1.12
         version: 3.1.12
@@ -1173,6 +1176,9 @@ packages:
 
   util-deprecate@1.0.2:
     resolution: {integrity: sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw==}
+
+  vexflow@4.2.5:
+    resolution: {integrity: sha512-+P+V2VWFyKcpW4Pwbs0p7nwICRQCzLWvkiPi4RpFlMXh/MRsiN1r7X6yvl1WauoJ4J6pVsnCzTAhC4m1ASlTng==}
 
   vite@6.1.1:
     resolution: {integrity: sha512-4GgM54XrwRfrOp297aIYspIti66k56v16ZnqHvrIM7mG+HjDlAwS7p+Srr7J6fGvEdOJ5JcQ/D9T7HhtdXDTzA==}
@@ -2375,6 +2381,8 @@ snapshots:
       punycode: 2.3.1
 
   util-deprecate@1.0.2: {}
+
+  vexflow@4.2.5: {}
 
   vite@6.1.1:
     dependencies:

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { HUE_BY_NOTE } from '$lib/utils/noteColors';
+	import { HUE_BY_NOTE, SEMITONE_ALIASES } from '$lib/utils/noteHelpers';
 
 	type Props = {
 		notes?: string[];
@@ -7,48 +7,34 @@
 
 	const { notes = [] }: Props = $props();
 
-	const keys = [
-		{ type: 'white', note: 'C', alias: 'B#' },
-		{ type: 'black', note: 'C#', alias: 'Db' },
-		{ type: 'white', note: 'D' },
-		{ type: 'black', note: 'D#', alias: 'Eb' },
-		{ type: 'white', note: 'E', alias: 'Fb' },
-		{ type: 'white', note: 'F', alias: 'E#' },
-		{ type: 'black', note: 'F#', alias: 'Gb' },
-		{ type: 'white', note: 'G' },
-		{ type: 'black', note: 'G#', alias: 'Ab' },
-		{ type: 'white', note: 'A' },
-		{ type: 'black', note: 'A#', alias: 'Bb' },
-		{ type: 'white', note: 'B', alias: 'Cb' },
-		{ type: 'white', note: 'C', alias: 'B#' },
-		{ type: 'black', note: 'C#', alias: 'Db' },
-		{ type: 'white', note: 'D' },
-		{ type: 'black', note: 'D#', alias: 'Eb' },
-		{ type: 'white', note: 'E', alias: 'Fb' },
-		{ type: 'white', note: 'F', alias: 'E#' },
-		{ type: 'black', note: 'F#', alias: 'Gb' },
-		{ type: 'white', note: 'G' },
-		{ type: 'black', note: 'G#', alias: 'Ab' },
-		{ type: 'white', note: 'A' },
-		{ type: 'black', note: 'A#', alias: 'Bb' },
-		{ type: 'white', note: 'B', alias: 'Cb' }
-	];
+	const baseNotes = $derived(notes.map((note) => note.replace(/\d/g, '')));
+
+	const BLACK_WHITE_PATTERN = 'wbwbwwbwbwbw'.split('');
+
+	const octave = SEMITONE_ALIASES.map((names, i) => ({
+		type: BLACK_WHITE_PATTERN[i] === 'w' ? 'white' : 'black',
+		notes: names
+	}));
+
+	const keys = [...octave, ...octave];
 
 	const firstActiveKeyIndex = $derived(
-		keys.findIndex(({ note, alias }) => notes[0] === note || (alias && notes[0] === alias))
+		keys.findIndex((key) => key.notes.some((note) => baseNotes[0] === note))
 	);
-
-	$inspect({ firstActiveKeyIndex }, notes);
 </script>
 
 <div class="piano">
-	{#each keys as { type, note, alias }, i}
+	{#each keys as key, i}
 		<div
-			class="key {type}"
-			class:active={notes.includes(note) || (alias && notes.includes(alias))}
+			class="key {key.type}"
+			class:active={key.notes.some((note) => baseNotes.includes(note))}
 			class:semi-active={i < firstActiveKeyIndex || i >= firstActiveKeyIndex + 12}
-			style="--hue: {HUE_BY_NOTE[note]};"
-		></div>
+			style="--hue: {HUE_BY_NOTE[key.notes[0]]};"
+		>
+			{#if key.notes.some((note) => baseNotes.includes(note))}
+				{key.notes.find((note) => baseNotes.includes(note))}
+			{/if}
+		</div>
 	{/each}
 </div>
 
@@ -65,6 +51,8 @@
 	.key {
 		height: 110px;
 		background-color: white;
+		display: flex;
+		align-items: flex-end;
 	}
 
 	.white {
@@ -80,10 +68,13 @@
 	.black {
 		position: relative;
 		width: 0;
+		align-items: flex-start;
+		z-index: 0;
 
-		&::after {
+		&::before {
 			content: '';
 			position: absolute;
+			z-index: -1;
 			top: 2px;
 			left: -15px;
 			width: 30px;
@@ -93,7 +84,7 @@
 			border-top: none;
 		}
 
-		&.active:not(.semi-active)::after {
+		&.active:not(.semi-active)::before {
 			background-color: oklch(0.65 30% var(--hue));
 			border-color: oklch(0.65 30% var(--hue));
 		}

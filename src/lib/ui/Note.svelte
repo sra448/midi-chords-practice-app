@@ -1,49 +1,45 @@
 <script lang="ts">
+	import { HUE_BY_NOTE } from '$lib/utils/noteHelpers';
 	import { scale } from 'svelte/transition';
 
 	const BASIC_NOTES = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
-	const HUE_BY_NOTE = Object.fromEntries([
-		['B#', 0],
-		['C', 0],
-		['C#', 30],
-		['Db', 30],
-		['D', 60],
-		['D#', 90],
-		['Eb', 90],
-		['E', 120],
-		['Fb', 120],
-		['E#', 150],
-		['F', 150],
-		['F#', 180],
-		['Gb', 180],
-		['G', 210],
-		['G#', 240],
-		['Ab', 240],
-		['A', 270],
-		['A#', 300],
-		['Bb', 300],
-		['B', 330],
-		['Cb', 330]
-	]);
+
+	const ACCIDENTAL_CHAR = {
+		'#': '♯',
+		'##': '𝄪',
+		b: '♭',
+		bb: '𝄫'
+	} as Record<string, string>;
 
 	const LIGHTNESS_BY_OCTAVE = [0.6, 0.7, 0.8, 0.86, 0.9, 0.94, 0.98, 0.99];
 
 	type Props = {
-		name: (typeof BASIC_NOTES)[number];
-		accidental?: 'b' | '#';
-		octave?: number;
+		name: string;
+		noOctave?: boolean;
 	};
 
-	const { name, octave, accidental }: Props = $props();
+	const { name, noOctave }: Props = $props();
+
+	const note = $derived.by(() => {
+		const match = name.match(/^([A-Ga-g])([#b♯♭]*)(\d?)$/);
+		if (!match) throw new Error('Invalid note name');
+
+		const [, noteName, accidental, octave] = match;
+		return {
+			name: noteName,
+			accidental,
+			octave: octave ? parseInt(octave) : null
+		};
+	});
 
 	const basicNote = $derived(
-		accidental === 'b'
+		note.accidental === 'b'
 			? BASIC_NOTES[(BASIC_NOTES.findIndex((n) => n === name) + 6) % BASIC_NOTES.length]
 			: name
 	);
 
-	const hue = $derived(HUE_BY_NOTE[`${basicNote}${accidental ?? ''}`]);
-	const lightness = $derived(LIGHTNESS_BY_OCTAVE[(octave ?? 4) - 1]);
+	const hue = $derived(HUE_BY_NOTE[`${note.name}${note.accidental ?? ''}`]);
+	const lightness = $derived(LIGHTNESS_BY_OCTAVE[(note.octave ?? 4) - 1]);
 </script>
 
 <div
@@ -52,9 +48,11 @@
 	in:scale={{ duration: 200, start: 0.7 }}
 	out:scale={{ duration: 400, delay: 100, start: 1 }}
 >
-	<div class="title">{name}</div>
-	<div class="accidental">{accidental}</div>
-	<div class="octave">{octave}</div>
+	<div class="title">{note.name}</div>
+	<div class="accidental">
+		{note.accidental ? (ACCIDENTAL_CHAR[note.accidental] as string) : ''}
+	</div>
+	<div class="octave">{!noOctave ? note.octave : ''}</div>
 </div>
 
 <style>
