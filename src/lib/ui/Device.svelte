@@ -39,6 +39,18 @@
 	});
 </script>
 
+<section>
+	{#if devices.all.length === 0}
+		No devices found
+	{:else}
+		{#each devices.all as device}
+			<input type="radio" bind:group={devices.current} value={device} id={device} />
+			<label for={device}>{device}</label>
+		{/each}
+		Selected device: {devices.current}
+	{/if}
+</section>
+
 <section class="notes">
 	{#each playingNotesInOrder as note (note.number)}
 		<Note name={`${note.name}${note.accidental ?? ''}${note.octave}`} />

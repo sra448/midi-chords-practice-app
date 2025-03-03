@@ -1,129 +1,136 @@
 <script lang="ts">
-	// import { WebMidi } from 'webmidi';
 	import { Scale } from 'tonal';
 
+	import { HUE_BY_NOTE, NOTE_NAMES } from '$lib/utils/noteHelpers';
 	import Stave from '$lib/ui/Stave.svelte';
-	import Note from '$lib/ui/Note.svelte';
 	import Keys from '$lib/ui/Keys.svelte';
-	import { NOTE_NAMES } from '$lib/utils/noteHelpers';
+	import Device from '$lib/ui/Device.svelte';
+	import { slide } from 'svelte/transition';
+	import FancyButton from '$lib/ui/FancyButton.svelte';
+	import ScaleSelector from '$lib/components/ScaleSelector.svelte';
 
 	const mode = $state({
 		tonic: 'C',
-		current: 'Major'
+		current: 'Major',
+		selectorShown: true
 	});
 
-	const currentScale = $derived(Scale.get(`${mode.tonic}4 ${mode.current}`));
+	const scale = $derived(Scale.get(`${mode.tonic}4 ${mode.current}`));
+	const pitches = $derived(scale.notes.map((n) => n.slice(0, -1)));
 
-	const devices = $state({
-		all: [] as string[],
-		current: null as string | null
+	const trebleNotes = $derived([...scale.notes, ...scale.notes.map(increaseOctave)]);
+	const bassNotes = $derived([
+		...scale.notes.map((n) => decreaseOctave(decreaseOctave(n))),
+		...scale.notes.map(decreaseOctave)
+	]);
+
+	function increaseOctave(note: string) {
+		const [name, octave] = note.split(/(\d+)/);
+		return `${name}${parseInt(octave) + 1}`;
+	}
+
+	function decreaseOctave(note: string) {
+		const [name, octave] = note.split(/(\d+)/);
+		return `${name}${parseInt(octave) - 1}`;
+	}
+
+	$effect(() => {
+		document.documentElement.style.setProperty('--hue', `${HUE_BY_NOTE[mode.tonic]}`);
 	});
 
-	// const playingNotes = $state({} as Record<string, NoteType>);
-
-	// const playingNotesInOrder = $derived(
-	// 	Object.values(playingNotes).toSorted((a, b) => a.number - b.number)
-	// );
-
-	// WebMidi.enable()
-	// 	.then(onEnabled)
-	// 	.catch((err) => alert(err));
-
-	// function onEnabled() {
-	// 	devices.all = WebMidi.inputs.map((input) => input.name);
-	// 	devices.current = devices.all[0];
-	// }
-
-	// $effect(() => {
-	// 	if (devices.current) {
-	// 		const input = WebMidi.getInputByName(devices.current);
-	// 		if (input) {
-	// 			input.addListener('noteon', (e) => {
-	// 				playingNotes[e.note.number] = getNote(
-	// 					`${e.note.name}${e.note.accidental ?? ''}${e.note.octave}`
-	// 				);
-	// 			});
-
-	// 			input.addListener('noteoff', (e) => {
-	// 				delete playingNotes[e.note.number];
-	// 			});
-	// 		}
-	// 	}
-	// });
-
-	$inspect({ notes: currentScale.notes });
+	$inspect({ scale });
 </script>
 
 <main>
-	<section>
-		{#if devices.all.length === 0}
-			No devices found
-		{:else}
-			{#each devices.all as device}
-				<input type="radio" bind:group={devices.current} value={device} id={device} />
-				<label for={device}>{device}</label>
-			{/each}
-			Selected device: {devices.current}
-		{/if}
-	</section>
+	<header>
+		<div>
+			<FancyButton
+				text="{mode.tonic} {mode.current}"
+				hue={HUE_BY_NOTE[mode.tonic]}
+				onclick={() => (mode.selectorShown = !mode.selectorShown)}
+			/>
+		</div>
 
-	<section>
-		<select bind:value={mode.tonic}>
-			{#each NOTE_NAMES as note}
-				<option value={note}>{note}</option>
-			{/each}
-		</select>
-
-		<select bind:value={mode.current}>
-			{#each Scale.names() as mode}
-				<option value={mode}>{mode}</option>
-			{/each}
-		</select>
-	</section>
-
-	<section class="notes-in-current-scale">
-		{#each currentScale.notes as note}
-			<Note name={note} noOctave />
+		{#each pitches as note}
+			<div style="view-transition-name: pitch-{note}">
+				<FancyButton
+					text={note}
+					hue={HUE_BY_NOTE[note]}
+					size="small"
+					onclick={() => {
+						// play that note
+					}}
+				/>
+			</div>
 		{/each}
+
+		<!-- <Keys notes={scale.notes} /> -->
+	</header>
+
+	{#if mode.selectorShown}
+		<ScaleSelector bind:tonic={mode.tonic} bind:scaleName={mode.current} />
+	{/if}
+
+	<section>
+		<Stave notes={trebleNotes} />
+		<Stave notes={bassNotes} clef="bass" />
 	</section>
 
 	<section>
-		<Keys notes={currentScale.notes} />
-	</section>
-
-	<!-- <section class="notes">
-		{#each playingNotesInOrder as note (note.number)}
-			<Note name={note.name} accidental={note.accidental} octave={note.octave} />
-		{/each}
-	</section> -->
-
-	<section>
-		<Stave notes={currentScale.notes} />
+		<Device />
 	</section>
 </main>
 
 <style>
+	:global(html),
+	:global(body) {
+		margin: 0;
+		padding: 0;
+		height: 100vh;
+		background-color: oklch(99% 5% var(--hue));
+	}
+
 	main {
 		display: grid;
-		gap: 1rem;
+		padding: 1rem;
+		font-family: system-ui;
 	}
 
-	.notes {
+	header {
 		display: flex;
-		flex-wrap: wrap;
+		align-items: center;
 		gap: 1rem;
-	}
+		height: 5rem;
+		margin-bottom: 1rem;
 
-	.notes-in-current-scale {
-		display: flex;
-		gap: 0.25rem;
-		flex-wrap: wrap;
-		border-radius: 2rem;
-		overflow: hidden;
-		width: fit-content;
-
-		:global(.note) {
-			border-radius: 0;
+		> div:first-child {
+			margin-right: 1rem;
 		}
+	}
+
+	section {
+		padding: 1rem 0;
+	}
+
+	.mode-selector {
+		display: grid;
+		grid-template-columns: 1fr 2.5fr;
+		gap: 2em;
+		align-items: start;
+	}
+
+	.tonic {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 1.5rem;
+	}
+
+	.scale {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1rem;
+		font-size: 1.5rem;
 	}
 </style>

@@ -6,9 +6,10 @@
 
 	type Props = {
 		notes: string[];
+		clef?: 'treble' | 'bass' | 'alto' | 'tenor';
 	};
 
-	const { notes }: Props = $props();
+	const { notes, clef = 'treble' }: Props = $props();
 
 	let divRef: HTMLDivElement | null = $state(null);
 
@@ -21,51 +22,54 @@
 		const renderer = new Renderer(divRef, Renderer.Backends.SVG);
 
 		// Configure the rendering context.
-		renderer.resize(600, 200);
+		renderer.resize(divRef.clientWidth, divRef.clientHeight);
 		renderContext = renderer.getContext();
 	});
 
 	$effect(() => {
-		if (!browser || !renderContext) return;
+		if (!browser || !renderContext || !divRef) return;
 
 		renderContext.clear();
 
-		// Create a stave of width 400 at position 10, 40 on the canvas.
-		const stave = new Stave(10, 40, 400);
+		const stave = new Stave(0, 0, divRef.clientWidth);
 
-		// Add a clef and time signature.
-		stave.addClef('treble');
-
-		// Connect it to the rendering context and draw!
+		stave.addClef(clef);
 		stave.setContext(renderContext).draw();
 
-		const actualNotes = notes.map((noteStr) => {
-			const match = noteStr.match(/^([A-Ga-g])([#b♯♭]*)(\d?)$/);
-			const [, noteName, accidental, octave] = match!;
-			const keyStr = `${noteName}${accidental ?? ''}/${octave ?? 4}`;
-
-			const note = new StaveNote({
-				keys: [keyStr],
-				duration: 'q'
-			});
-
-			if (accidental) {
-				note.addModifier(new Accidental(accidental));
-			}
-
-			return note;
-		});
-
-		// Create a voice in 4/4 and add above notes
+		const actualNotes = notes.map((n) => getStaveNote(n, clef));
 		const voice = new Voice({ num_beats: actualNotes.length + 1, beat_value: 4 });
-		voice.addTickables([new StaveNote({ keys: ['b/4'], duration: 'qr' }), ...actualNotes]);
+		voice
+			.addTickables([new StaveNote({ keys: ['b/4'], duration: 'qr' }), ...actualNotes])
+			.setMode(Voice.Mode.STRICT);
 
-		// Format and justify the notes to 400 pixels.
-		new Formatter().joinVoices([voice]).format([voice], 350);
-
-		// Render voice
+		new Formatter().joinVoices([voice]).format([voice], divRef?.clientWidth);
 		voice.draw(renderContext, stave);
 	});
+
+	function getStaveNote(note: string, clef: string) {
+		const match = note.match(/^([A-Ga-g])([#b♯♭]*)(\d?)$/);
+		const [, noteName, accidental, octave] = match!;
+		const noteStr = `${noteName}${accidental ?? ''}/${octave ?? 4}`;
+
+		const staveNote = new StaveNote({
+			keys: [noteStr],
+			duration: 'q',
+			clef
+		});
+
+		if (accidental) {
+			staveNote.addModifier(new Accidental(accidental));
+		}
+
+		return staveNote;
+	}
 </script>
 
-<div id="output" bind:this={divRef}></div>
+<div bind:this={divRef} class="paint-area"></div>
+
+<style>
+	.paint-area {
+		width: 100%;
+		height: 100px;
+	}
+</style>

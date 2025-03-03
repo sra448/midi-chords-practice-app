@@ -1,7 +1,7 @@
-export const NOTE_NAMES = 'C C# Db D D# Eb E E# Fb F F# Gb G G# Ab A A# Bb B Cb'.split(' ');
+export const NOTE_NAMES = 'C C# D D# E F F# G G# A A# B'.split(' ');
 
 export const SEMITONE_ALIASES = [
-	['C', 'B#'],
+	['C', 'B#', 'Dbb'],
 	['C#', 'Db'],
 	['D', 'C##', 'Ebb'],
 	['D#', 'Eb', 'Fbb'],

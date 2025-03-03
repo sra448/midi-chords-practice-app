@@ -2,8 +2,6 @@
 	import { HUE_BY_NOTE } from '$lib/utils/noteHelpers';
 	import { scale } from 'svelte/transition';
 
-	const BASIC_NOTES = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
-
 	const ACCIDENTAL_CHAR = {
 		'#': '♯',
 		'##': '𝄪',
@@ -32,12 +30,6 @@
 		};
 	});
 
-	const basicNote = $derived(
-		note.accidental === 'b'
-			? BASIC_NOTES[(BASIC_NOTES.findIndex((n) => n === name) + 6) % BASIC_NOTES.length]
-			: name
-	);
-
 	const hue = $derived(HUE_BY_NOTE[`${note.name}${note.accidental ?? ''}`]);
 	const lightness = $derived(LIGHTNESS_BY_OCTAVE[(note.octave ?? 4) - 1]);
 </script>
@@ -48,46 +40,21 @@
 	in:scale={{ duration: 200, start: 0.7 }}
 	out:scale={{ duration: 400, delay: 100, start: 1 }}
 >
-	<div class="title">{note.name}</div>
-	<div class="accidental">
-		{note.accidental ? (ACCIDENTAL_CHAR[note.accidental] as string) : ''}
-	</div>
-	<div class="octave">{!noOctave ? note.octave : ''}</div>
+	{note.name}{note.accidental ? ACCIDENTAL_CHAR[note.accidental] : ''}{noOctave ? '' : note.octave}
 </div>
 
 <style>
 	.note {
-		width: 5rem;
-		aspect-ratio: 1 / 1;
 		display: grid;
-		gap: 0.25rem;
+		aspect-ratio: 1;
 		align-items: center;
-		grid-template-rows: 1fr 1fr;
-		padding: 1rem;
-		border-radius: 0.5rem;
+		padding: 0.5rem;
+		border-radius: 0.75rem;
 		background: oklch(var(--lightness) 30% var(--hue));
 		color: oklch(calc(var(--lightness) - 0.2) 40% var(--hue));
-		font-family: system-ui;
 		user-select: none;
-
-		div {
-			line-height: 1;
-			font-size: 2.5rem;
-			font-weight: bold;
-		}
-
-		.title {
-			font-size: 5rem;
-			font-weight: bolder;
-			grid-row: 1 / span 2;
-		}
-
-		.accidental {
-			grid-column: 2;
-		}
-
-		.octave {
-			grid-column: 2;
-		}
+		font-size: 2.5em;
+		font-weight: bold;
+		line-height: 1;
 	}
 </style>
