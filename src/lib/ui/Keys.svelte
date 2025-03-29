@@ -16,7 +16,7 @@
 		notes: names
 	}));
 
-	const keys = [...octave, ...octave];
+	const keys = [...octave];
 
 	const firstActiveKeyIndex = $derived(
 		keys.findIndex((key) => key.notes.some((note) => baseNotes[0] === note))
@@ -28,7 +28,6 @@
 		<div
 			class="key {key.type}"
 			class:active={key.notes.some((note) => baseNotes.includes(note))}
-			class:semi-active={i < firstActiveKeyIndex || i >= firstActiveKeyIndex + 12}
 			style="--hue: {HUE_BY_NOTE[key.notes[0]]};"
 		>
 			{#if key.notes.some((note) => baseNotes.includes(note))}
@@ -59,7 +58,7 @@
 		width: 50px;
 		border: 2px solid rgb(197, 197, 197);
 
-		&.active:not(.semi-active) {
+		&.active {
 			background-color: oklch(0.86 30% var(--hue));
 			border: 2px solid oklch(0.65 50% var(--hue));
 		}
@@ -84,7 +83,7 @@
 			border-top: none;
 		}
 
-		&.active:not(.semi-active)::before {
+		&.active::before {
 			background-color: oklch(0.65 30% var(--hue));
 			border-color: oklch(0.65 30% var(--hue));
 		}

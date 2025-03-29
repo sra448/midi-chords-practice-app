@@ -1,33 +1,29 @@
 <script lang="ts">
 	import { Scale } from 'tonal';
 
-	import { HUE_BY_NOTE, NOTE_NAMES } from '$lib/utils/noteHelpers';
+	import { getKeySignature, HUE_BY_NOTE } from '$lib/utils/noteHelpers';
 	import Stave from '$lib/ui/Stave.svelte';
-	import Keys from '$lib/ui/Keys.svelte';
+	// import Keys from '$lib/ui/Keys.svelte';
 	import Device from '$lib/ui/Device.svelte';
-	import { slide } from 'svelte/transition';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import ScaleSelector from '$lib/components/ScaleSelector.svelte';
 
 	const mode = $state({
 		tonic: 'C',
-		current: 'Major',
+		current: 'major',
 		selectorShown: true
 	});
 
-	const scale = $derived(Scale.get(`${mode.tonic}4 ${mode.current}`));
+	const scale = $derived(Scale.get([`${mode.tonic}4`, mode.current]));
 	const pitches = $derived(scale.notes.map((n) => n.slice(0, -1)));
 
-	const trebleNotes = $derived([...scale.notes, ...scale.notes.map(increaseOctave)]);
-	const bassNotes = $derived([
-		...scale.notes.map((n) => decreaseOctave(decreaseOctave(n))),
-		...scale.notes.map(decreaseOctave)
-	]);
+	const trebleNotes = $derived([...scale.notes]);
+	const bassNotes = $derived([...scale.notes.map(decreaseOctave)]);
+	const keySignature = $derived(getKeySignature(`${mode.tonic} ${mode.current}`));
 
-	function increaseOctave(note: string) {
-		const [name, octave] = note.split(/(\d+)/);
-		return `${name}${parseInt(octave) + 1}`;
-	}
+	const currentHue = $derived(
+		HUE_BY_NOTE[getKeySignature(`${mode.tonic} ${mode.current}`) ?? mode.tonic]
+	);
 
 	function decreaseOctave(note: string) {
 		const [name, octave] = note.split(/(\d+)/);
@@ -35,10 +31,10 @@
 	}
 
 	$effect(() => {
-		document.documentElement.style.setProperty('--hue', `${HUE_BY_NOTE[mode.tonic]}`);
+		if (currentHue !== undefined) {
+			document.documentElement.style.setProperty('--hue', `${currentHue}`);
+		}
 	});
-
-	$inspect({ scale });
 </script>
 
 <main>
@@ -46,7 +42,7 @@
 		<div>
 			<FancyButton
 				text="{mode.tonic} {mode.current}"
-				hue={HUE_BY_NOTE[mode.tonic]}
+				hue={currentHue}
 				onclick={() => (mode.selectorShown = !mode.selectorShown)}
 			/>
 		</div>
@@ -72,8 +68,8 @@
 	{/if}
 
 	<section>
-		<Stave notes={trebleNotes} />
-		<Stave notes={bassNotes} clef="bass" />
+		<Stave notes={trebleNotes} {keySignature} />
+		<Stave notes={bassNotes} {keySignature} clef="bass" />
 	</section>
 
 	<section>
@@ -88,6 +84,7 @@
 		padding: 0;
 		height: 100vh;
 		background-color: oklch(99% 5% var(--hue));
+		color: oklch(70% 15% var(--hue));
 	}
 
 	main {
@@ -110,27 +107,5 @@
 
 	section {
 		padding: 1rem 0;
-	}
-
-	.mode-selector {
-		display: grid;
-		grid-template-columns: 1fr 2.5fr;
-		gap: 2em;
-		align-items: start;
-	}
-
-	.tonic {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		grid-template-columns: repeat(3, 1fr);
-		gap: 1.5rem;
-	}
-
-	.scale {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 1rem;
-		font-size: 1.5rem;
 	}
 </style>

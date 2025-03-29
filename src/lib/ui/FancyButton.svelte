@@ -26,6 +26,7 @@
 		cursor: pointer;
 		outline-offset: 4px;
 		transition: filter 250ms;
+		user-select: none;
 	}
 
 	.shadow {

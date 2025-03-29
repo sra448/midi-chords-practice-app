@@ -1,15 +1,16 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
-	import Vex, { Accidental } from 'vexflow';
+	import Vex, { Accidental, KeySignature } from 'vexflow';
 
 	const { Renderer, Stave, StaveNote, Voice, Formatter } = Vex.Flow;
 
 	type Props = {
 		notes: string[];
+		keySignature?: string;
 		clef?: 'treble' | 'bass' | 'alto' | 'tenor';
 	};
 
-	const { notes, clef = 'treble' }: Props = $props();
+	const { notes, keySignature, clef = 'treble' }: Props = $props();
 
 	let divRef: HTMLDivElement | null = $state(null);
 
@@ -32,7 +33,7 @@
 		renderContext.clear();
 
 		const stave = new Stave(0, 0, divRef.clientWidth);
-
+		stave.setKeySignature(keySignature ?? 'C');
 		stave.addClef(clef);
 		stave.setContext(renderContext).draw();
 
