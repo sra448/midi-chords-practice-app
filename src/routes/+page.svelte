@@ -7,23 +7,44 @@
 	import Device from '$lib/ui/Device.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import ScaleSelector from '$lib/components/ScaleSelector.svelte';
+	import { fly } from 'svelte/transition';
+	import { playNote } from '$lib/utils/playHelpers';
+	import ScaleButton from '$lib/components/ScaleButton.svelte';
 
 	const mode = $state({
 		tonic: 'C',
 		current: 'major',
-		selectorShown: true
+		selectorShown: false
 	});
 
 	const scale = $derived(Scale.get([`${mode.tonic}4`, mode.current]));
-	const pitches = $derived(scale.notes.map((n) => n.slice(0, -1)));
-
 	const trebleNotes = $derived([...scale.notes]);
 	const bassNotes = $derived([...scale.notes.map(decreaseOctave)]);
-	const keySignature = $derived(getKeySignature(`${mode.tonic} ${mode.current}`));
+	const keySignature = $derived(
+		getKeySignature(`${mode.tonic} ${mode.current}`)
+	);
 
 	const currentHue = $derived(
 		HUE_BY_NOTE[getKeySignature(`${mode.tonic} ${mode.current}`) ?? mode.tonic]
 	);
+
+	let audioContext = $state(null as AudioContext | null);
+
+	$effect(() => {
+		if (!audioContext) {
+			audioContext = new AudioContext();
+		}
+	});
+
+	$effect(() => {
+		if (audioContext !== null) {
+			trebleNotes.forEach((note, i) => {
+				setTimeout(() => {
+					playNote(`${note}`, audioContext!);
+				}, i * 75);
+			});
+		}
+	});
 
 	function decreaseOctave(note: string) {
 		const [name, octave] = note.split(/(\d+)/);
@@ -37,24 +58,33 @@
 	});
 </script>
 
+{#if mode.selectorShown}
+	<div class="drawer-container" in:fly={{ y: -40, duration: 150 }}>
+		<ScaleSelector bind:tonic={mode.tonic} bind:scaleName={mode.current} />
+	</div>
+{/if}
+
 <main>
 	<header>
 		<div>
-			<FancyButton
-				text="{mode.tonic} {mode.current}"
-				hue={currentHue}
-				onclick={() => (mode.selectorShown = !mode.selectorShown)}
+			<ScaleButton
+				size="medium"
+				name="{mode.tonic} {mode.current}"
+				onClick={() => (mode.selectorShown = !mode.selectorShown)}
 			/>
 		</div>
 
-		{#each pitches as note}
-			<div style="view-transition-name: pitch-{note}">
+		{#each scale.notes as note}
+			{@const noteNoOctave = note.substring(0, note.length - 1)}
+			<div style="view-transition-name: pitch-{noteNoOctave}">
 				<FancyButton
-					text={note}
-					hue={HUE_BY_NOTE[note]}
+					text={noteNoOctave}
+					hue={HUE_BY_NOTE[noteNoOctave]}
 					size="small"
 					onclick={() => {
-						// play that note
+						if (audioContext) {
+							playNote(note, audioContext);
+						}
 					}}
 				/>
 			</div>
@@ -63,16 +93,12 @@
 		<!-- <Keys notes={scale.notes} /> -->
 	</header>
 
-	{#if mode.selectorShown}
-		<ScaleSelector bind:tonic={mode.tonic} bind:scaleName={mode.current} />
-	{/if}
-
 	<section>
 		<Stave notes={trebleNotes} {keySignature} />
 		<Stave notes={bassNotes} {keySignature} clef="bass" />
 	</section>
 
-	<section>
+	<section style="flex: 1; display: flex; flex-direction: column;">
 		<Device />
 	</section>
 </main>
@@ -88,9 +114,16 @@
 	}
 
 	main {
-		display: grid;
-		padding: 1rem;
+		display: flex;
+		flex-direction: column;
 		font-family: system-ui;
+		height: 100%;
+
+		> section,
+		> header {
+			padding: 1rem;
+			padding-bottom: 0;
+		}
 	}
 
 	header {
@@ -98,14 +131,16 @@
 		align-items: center;
 		gap: 1rem;
 		height: 5rem;
-		margin-bottom: 1rem;
 
 		> div:first-child {
 			margin-right: 1rem;
 		}
 	}
 
-	section {
-		padding: 1rem 0;
+	.drawer-container {
+		position: fixed;
+		top: 7rem;
+		left: 1rem;
+		right: 1rem;
 	}
 </style>

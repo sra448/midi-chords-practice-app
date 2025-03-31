@@ -1,9 +1,13 @@
 <script lang="ts">
 	import { Scale } from 'tonal';
 
-	import { HUE_BY_NOTE, NOTE_NAMES, KEY_SIGNATURES, getKeySignature } from '$lib/utils/noteHelpers';
-	import { slide } from 'svelte/transition';
+	import {
+		HUE_BY_NOTE,
+		NOTE_NAMES,
+		KEY_SIGNATURES
+	} from '$lib/utils/noteHelpers';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
+	import ScaleButton from './ScaleButton.svelte';
 
 	type Props = {
 		tonic: string;
@@ -17,24 +21,28 @@
 	const simpleScales = Object.values(KEY_SIGNATURES);
 </script>
 
-<section class="mode-selector" transition:slide>
+<div class="mode-selector">
 	<div class="filters">
 		<input type="radio" id="simple" bind:group={selectionMode} value="simple" />
 		<label for="simple">Simple</label>
-		<input type="radio" id="advanced" bind:group={selectionMode} value="advanced" />
+		<input
+			type="radio"
+			id="advanced"
+			bind:group={selectionMode}
+			value="advanced"
+		/>
 		<label for="advanced">Advanced</label>
 	</div>
 
 	{#if selectionMode === 'simple'}
 		<div class="simple">
 			{#each simpleScales as scales}
-				<div>
+				<div class="notes">
 					{#each scales as name}
-						<FancyButton
-							text={name}
-							size="small"
-							hue={HUE_BY_NOTE[getKeySignature(name) ?? 'C']}
-							onclick={() => {
+						<ScaleButton
+							{name}
+							tonicOnly
+							onClick={() => {
 								document.startViewTransition(() => {
 									tonic = name.split(' ')[0];
 									scaleName = name.split(' ')[1];
@@ -78,14 +86,15 @@
 			</div>
 		</div>
 	{/if}
-</section>
+</div>
 
 <style>
-	section {
+	.mode-selector {
 		padding: 2rem;
 		background-color: white;
 		border-radius: 1rem;
-		box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+		box-shadow: 0 0 20px oklch(80% 15% var(--hue) / 0.2);
+		border-bottom: solid 3px oklch(90% 10% var(--hue));
 	}
 
 	.filters {
@@ -100,6 +109,7 @@
 		justify-content: center;
 
 		> div {
+			background-color: white;
 			display: flex;
 			flex-direction: column;
 			gap: 1rem;

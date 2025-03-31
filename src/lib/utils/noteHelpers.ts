@@ -1,19 +1,19 @@
 export const KEY_SIGNATURES = {
 	C: ['C major', 'A minor'],
-	'C#': ['C# major', 'A# minor'],
-	Db: ['Db major', 'Bb minor'],
+	G: ['G major', 'E minor'],
 	D: ['D major', 'B minor'],
-	Eb: ['Eb major', 'C minor'],
+	A: ['A major', 'F# minor'],
 	E: ['E major', 'C# minor'],
-	F: ['F major', 'D minor'],
+	B: ['B major', 'G# minor'],
+	Cb: ['Cb major', 'Ab minor'],
 	'F#': ['F# major', 'D# minor'],
 	Gb: ['Gb major', 'Eb minor'],
-	G: ['G major', 'E minor'],
+	'C#': ['C# major', 'A# minor'],
+	Db: ['Db major', 'Bb minor'],
 	Ab: ['Ab major', 'F minor'],
-	A: ['A major', 'F# minor'],
+	Eb: ['Eb major', 'C minor'],
 	Bb: ['Bb major', 'G minor'],
-	B: ['B major', 'G# minor'],
-	Cb: ['Cb major', 'Ab minor']
+	F: ['F major', 'D minor']
 };
 
 export const SEMITONE_ALIASES = [
@@ -36,11 +36,18 @@ export const NOTE_NAMES = SEMITONE_ALIASES.flat().filter(
 );
 
 export const HUE_BY_NOTE = Object.fromEntries(
-	SEMITONE_ALIASES.flatMap((names, i) => names.map((name) => [name, i * 30]))
+	SEMITONE_ALIASES.flatMap((names, i) =>
+		names.map((name) => [name, (i * 150 + 30) % 360])
+	)
 );
 
 export const LIGHTNESS_BY_OCTAVE = [0.6, 0.7, 0.8, 0.86, 0.9, 0.94, 0.98, 0.99];
 
 export function getKeySignature(str: string) {
 	return Object.entries(KEY_SIGNATURES).find(([, v]) => v.includes(str))?.[0];
+}
+
+export function unAliasNote(note: string) {
+	const alias = SEMITONE_ALIASES.find((group) => group.includes(note));
+	return alias ? alias[0] : note;
 }

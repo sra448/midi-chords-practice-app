@@ -3,14 +3,25 @@
 		text: string;
 		size?: 'small' | 'medium';
 		hue?: number;
+		secondHue?: number;
 		onclick?: () => void;
 	};
 
-	const { text, hue = 80, size = 'medium', onclick }: Props = $props();
+	const {
+		text,
+		hue = 80,
+		secondHue,
+		size = 'medium',
+		onclick
+	}: Props = $props();
 </script>
 
 <div>
-	<button class="pushable size-{size}" {onclick} style="--hue: {hue}">
+	<button
+		class="pushable size-{size}"
+		{onclick}
+		style="--hue: {hue}; --second-hue: {secondHue ?? hue};"
+	>
 		<span class="shadow"></span>
 		<span class="edge"></span>
 		<span class="front">{text}</span>
@@ -27,6 +38,7 @@
 		outline-offset: 4px;
 		transition: filter 250ms;
 		user-select: none;
+		min-width: 60px;
 	}
 
 	.shadow {
@@ -75,13 +87,18 @@
 		font-size: 2rem;
 		font-weight: 600;
 		color: oklch(70% 20% var(--hue));
+
 		background: oklch(95% 20% var(--hue));
-		text-transform: capitalize;
+		background: linear-gradient(
+			in oklch to right,
+			oklch(95% 20% var(--hue)) 0%,
+			oklch(95% 20% var(--hue)) 60%,
+			oklch(93% 25% var(--second-hue) / 1) 100%
+		);
 		will-change: transform;
 		transform: translateY(-6px);
 		transition: transform 600ms cubic-bezier(0.3, 0.7, 0.4, 1);
 	}
-
 	.size-small .front {
 		font-size: 1.5rem;
 		padding: 0.75rem 1rem;
