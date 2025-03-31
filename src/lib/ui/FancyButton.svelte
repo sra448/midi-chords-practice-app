@@ -85,15 +85,15 @@
 		padding: 1rem 1.5rem;
 		border-radius: 1rem;
 		font-size: 2rem;
-		font-weight: 600;
+		font-weight: 500;
 		color: oklch(70% 20% var(--hue));
 
 		background: oklch(95% 20% var(--hue));
 		background: linear-gradient(
 			in oklch to right,
-			oklch(95% 20% var(--hue)) 0%,
-			oklch(95% 20% var(--hue)) 60%,
-			oklch(93% 25% var(--second-hue) / 1) 100%
+			oklch(95% 15% var(--hue)) 0%,
+			oklch(95% 15% var(--hue)) 40%,
+			oklch(92% 20% var(--second-hue) / 1) 100%
 		);
 		will-change: transform;
 		transform: translateY(-6px);

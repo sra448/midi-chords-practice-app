@@ -104,7 +104,7 @@
 	.simple {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 2rem;
+		gap: 2rem 1.25rem;
 		align-items: center;
 		justify-content: center;
 

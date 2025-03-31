@@ -37,7 +37,7 @@ export const NOTE_NAMES = SEMITONE_ALIASES.flat().filter(
 
 export const HUE_BY_NOTE = Object.fromEntries(
 	SEMITONE_ALIASES.flatMap((names, i) =>
-		names.map((name) => [name, (i * 150 + 30) % 360])
+		names.map((name) => [name, -(i * 150 - 30) % 360])
 	)
 );
 
@@ -48,6 +48,15 @@ export function getKeySignature(str: string) {
 }
 
 export function unAliasNote(note: string) {
-	const alias = SEMITONE_ALIASES.find((group) => group.includes(note));
-	return alias ? alias[0] : note;
+	let octave = /\d/.test(note) ? +note.slice(-1) : undefined;
+	const noteWithoutOctave = note.replace(/\d/, '');
+	if (noteWithoutOctave.startsWith('Cb') && octave) {
+		octave = octave - 1;
+	} else if (noteWithoutOctave.startsWith('B#') && octave) {
+		octave = octave + 1;
+	}
+	const alias = SEMITONE_ALIASES.find((group) =>
+		group.includes(noteWithoutOctave)
+	);
+	return `${alias ? alias[0] : note}${octave}`;
 }

@@ -1,7 +1,11 @@
 <script lang="ts">
 	import { Scale } from 'tonal';
 
-	import { getKeySignature, HUE_BY_NOTE } from '$lib/utils/noteHelpers';
+	import {
+		getKeySignature,
+		HUE_BY_NOTE,
+		unAliasNote
+	} from '$lib/utils/noteHelpers';
 	import Stave from '$lib/ui/Stave.svelte';
 	// import Keys from '$lib/ui/Keys.svelte';
 	import Device from '$lib/ui/Device.svelte';
@@ -74,9 +78,9 @@
 			/>
 		</div>
 
-		{#each scale.notes as note}
+		{#each scale.notes as note (unAliasNote(note))}
 			{@const noteNoOctave = note.substring(0, note.length - 1)}
-			<div style="view-transition-name: pitch-{noteNoOctave}">
+			<div style="view-transition-name: pitch-{note}">
 				<FancyButton
 					text={noteNoOctave}
 					hue={HUE_BY_NOTE[noteNoOctave]}

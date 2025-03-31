@@ -25,7 +25,7 @@
 	text={label}
 	{size}
 	hue={HUE_BY_NOTE[tonic]}
-	secondHue={HUE_BY_NOTE[tonic] + 7 * 150}
+	secondHue={HUE_BY_NOTE[tonic] - 7 * 150}
 	onclick={() => {
 		onClick();
 	}}
