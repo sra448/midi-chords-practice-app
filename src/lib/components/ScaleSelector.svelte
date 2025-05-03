@@ -18,7 +18,9 @@
 
 	let selectionMode = $state('simple' as 'simple' | 'advanced');
 
-	const simpleScales = Object.values(KEY_SIGNATURES);
+	const simpleScales = Object.values(
+		KEY_SIGNATURES
+	) as `${string} ${string}`[][];
 </script>
 
 <div class="mode-selector">
@@ -72,11 +74,10 @@
 
 			<div class="scales-grid">
 				{#each Scale.names() as scale}
-					<FancyButton
-						text={scale}
+					<ScaleButton
+						name={`${tonic} ${scale}`}
 						size="small"
-						hue={HUE_BY_NOTE[tonic]}
-						onclick={() => {
+						onClick={() => {
 							document.startViewTransition(() => {
 								scaleName = scale;
 							});
@@ -95,6 +96,8 @@
 		border-radius: 1rem;
 		box-shadow: 0 0 20px oklch(80% 15% var(--hue) / 0.2);
 		border-bottom: solid 3px oklch(90% 10% var(--hue));
+		max-height: 70vh;
+		overflow: scroll;
 	}
 
 	.filters {

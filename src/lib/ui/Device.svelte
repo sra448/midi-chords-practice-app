@@ -29,8 +29,12 @@
 			const input = WebMidi.getInputByName(devices.current);
 			if (input) {
 				input.addListener('noteon', (e) => {
+					if (!audioContext) return;
 					playingNotes[e.note.number] = e.note;
-					playNote(e.note.name + (e.note.accidental ?? '') + e.note.octave, audioContext);
+					playNote(
+						e.note.name + (e.note.accidental ?? '') + e.note.octave,
+						audioContext
+					);
 				});
 
 				input.addListener('noteoff', (e) => {
@@ -55,7 +59,12 @@
 		No devices found
 	{:else}
 		{#each devices.all as device}
-			<input type="radio" bind:group={devices.current} value={device} id={device} />
+			<input
+				type="radio"
+				bind:group={devices.current}
+				value={device}
+				id={device}
+			/>
 			<label for={device}>{device}</label>
 		{/each}
 		Selected device: {devices.current}

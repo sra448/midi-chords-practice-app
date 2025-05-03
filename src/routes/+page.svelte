@@ -14,6 +14,7 @@
 	import { fly } from 'svelte/transition';
 	import { playNote } from '$lib/utils/playHelpers';
 	import ScaleButton from '$lib/components/ScaleButton.svelte';
+	import ScaleDiv from '$lib/components/ScaleDiv.svelte';
 
 	const mode = $state({
 		tonic: 'C',
@@ -23,13 +24,11 @@
 
 	const scale = $derived(Scale.get([`${mode.tonic}4`, mode.current]));
 	const trebleNotes = $derived([...scale.notes]);
-	const bassNotes = $derived([...scale.notes.map(decreaseOctave)]);
+	const bassNotes = $derived(
+		[...scale.notes.map(decreaseOctave)].map(decreaseOctave)
+	);
 	const keySignature = $derived(
 		getKeySignature(`${mode.tonic} ${mode.current}`)
-	);
-
-	const currentHue = $derived(
-		HUE_BY_NOTE[getKeySignature(`${mode.tonic} ${mode.current}`) ?? mode.tonic]
 	);
 
 	let audioContext = $state(null as AudioContext | null);
@@ -56,9 +55,15 @@
 	}
 
 	$effect(() => {
-		if (currentHue !== undefined) {
-			document.documentElement.style.setProperty('--hue', `${currentHue}`);
-		}
+		const [third] = [3].map(Scale.degrees(`${mode.tonic} ${mode.current}`));
+		document.documentElement.style.setProperty(
+			'--hue',
+			`${HUE_BY_NOTE[mode.tonic]}`
+		);
+		document.documentElement.style.setProperty(
+			'--hue-third',
+			`${HUE_BY_NOTE[third]}`
+		);
 	});
 </script>
 
@@ -70,7 +75,7 @@
 
 <main>
 	<header>
-		<div>
+		<div style="view-transition-name: current-scale;">
 			<ScaleButton
 				size="medium"
 				name="{mode.tonic} {mode.current}"
@@ -78,28 +83,37 @@
 			/>
 		</div>
 
-		{#each scale.notes as note (unAliasNote(note))}
-			{@const noteNoOctave = note.substring(0, note.length - 1)}
-			<div style="view-transition-name: pitch-{note}">
-				<FancyButton
-					text={noteNoOctave}
-					hue={HUE_BY_NOTE[noteNoOctave]}
-					size="small"
-					onclick={() => {
-						if (audioContext) {
-							playNote(note, audioContext);
-						}
-					}}
-				/>
-			</div>
-		{/each}
+		<ScaleDiv scaleName={`${mode.tonic} ${mode.current}`}>
+			{#each scale.notes as note (unAliasNote(note))}
+				{@const noteNoOctave = note.substring(0, note.length - 1)}
+				<div
+					style="view-transition-name: pitch-{unAliasNote(noteNoOctave).replace(
+						'#',
+						's'
+					)};"
+				>
+					<FancyButton
+						text={noteNoOctave}
+						hue={HUE_BY_NOTE[noteNoOctave]}
+						size="small"
+						onclick={() => {
+							if (audioContext) {
+								playNote(note, audioContext);
+							}
+						}}
+					/>
+				</div>
+			{/each}
+		</ScaleDiv>
 
 		<!-- <Keys notes={scale.notes} /> -->
 	</header>
 
 	<section>
-		<Stave notes={trebleNotes} {keySignature} />
-		<Stave notes={bassNotes} {keySignature} clef="bass" />
+		<div class="staves">
+			<Stave notes={trebleNotes} {keySignature} />
+			<Stave notes={bassNotes} {keySignature} clef="bass" />
+		</div>
 	</section>
 
 	<section style="flex: 1; display: flex; flex-direction: column;">
@@ -113,8 +127,6 @@
 		margin: 0;
 		padding: 0;
 		height: 100vh;
-		background-color: oklch(99% 5% var(--hue));
-		color: oklch(70% 15% var(--hue));
 	}
 
 	main {
@@ -146,5 +158,11 @@
 		top: 7rem;
 		left: 1rem;
 		right: 1rem;
+	}
+
+	.staves {
+		background-color: white;
+		border-radius: 1rem;
+		padding: 1rem;
 	}
 </style>

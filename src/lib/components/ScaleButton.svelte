@@ -1,17 +1,19 @@
 <script lang="ts">
+	import { Scale } from 'tonal';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import { HUE_BY_NOTE } from '$lib/utils/noteHelpers';
 
 	type Props = {
 		name: `${string} ${string}`;
-		size: 'small' | 'medium';
+		size?: 'small' | 'medium';
 		tonicOnly?: boolean;
 		onClick: () => void;
 	};
 
 	const { name, size = 'small', tonicOnly, onClick }: Props = $props();
 
-	const tonic = $derived(name.split(' ')?.[0]);
+	const [tonic, third] = $derived([1, 3].map(Scale.degrees(name)));
+
 	const label = $derived(
 		name.includes('minor')
 			? (tonicOnly ? tonic : name).toLowerCase()
@@ -25,7 +27,8 @@
 	text={label}
 	{size}
 	hue={HUE_BY_NOTE[tonic]}
-	secondHue={HUE_BY_NOTE[tonic] - 7 * 150}
+	secondHue={HUE_BY_NOTE[third]}
+	fadeTop={name.includes('minor')}
 	onclick={() => {
 		onClick();
 	}}

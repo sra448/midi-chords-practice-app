@@ -3,6 +3,7 @@
 		text: string;
 		size?: 'small' | 'medium';
 		hue?: number;
+		fadeTop?: boolean;
 		secondHue?: number;
 		onclick?: () => void;
 	};
@@ -11,6 +12,7 @@
 		text,
 		hue = 80,
 		secondHue,
+		fadeTop = false,
 		size = 'medium',
 		onclick
 	}: Props = $props();
@@ -19,12 +21,15 @@
 <div>
 	<button
 		class="pushable size-{size}"
+		class:fade-top={fadeTop}
 		{onclick}
 		style="--hue: {hue}; --second-hue: {secondHue ?? hue};"
 	>
 		<span class="shadow"></span>
 		<span class="edge"></span>
-		<span class="front">{text}</span>
+		<span class="front">
+			<span class="label">{text}</span>
+		</span>
 	</button>
 </div>
 
@@ -38,7 +43,7 @@
 		outline-offset: 4px;
 		transition: filter 250ms;
 		user-select: none;
-		min-width: 60px;
+		min-width: 64px;
 	}
 
 	.shadow {
@@ -66,12 +71,19 @@
 		width: 100%;
 		height: 100%;
 		border-radius: 1rem;
+
 		background: linear-gradient(
-			to left,
-			oklch(82% 20% var(--hue)) 0%,
-			oklch(86% 20% var(--hue)) 8%,
-			oklch(86% 20% var(--hue)) 92%,
-			oklch(82% 20% var(--hue)) 100%
+			305deg,
+			oklch(79% 20% var(--second-hue)),
+			oklch(79% 16% var(--hue)) 60%
+		);
+	}
+
+	.fade-top .edge {
+		background: linear-gradient(
+			115deg,
+			oklch(79% 16% var(--second-hue)),
+			oklch(79% 20% var(--hue)) 60%
 		);
 	}
 
@@ -90,21 +102,50 @@
 
 		background: oklch(95% 20% var(--hue));
 		background: linear-gradient(
-			in oklch to right,
-			oklch(95% 15% var(--hue)) 0%,
-			oklch(95% 15% var(--hue)) 40%,
-			oklch(92% 20% var(--second-hue) / 1) 100%
+			305deg,
+			oklch(92% 20% var(--second-hue)),
+			oklch(93% 16% var(--hue)) 60%
 		);
+
 		will-change: transform;
 		transform: translateY(-6px);
 		transition: transform 600ms cubic-bezier(0.3, 0.7, 0.4, 1);
 	}
+
+	.fade-top .front {
+		background: linear-gradient(
+			115deg,
+			oklch(92% 16% var(--second-hue)),
+			oklch(93% 20% var(--hue)) 60%
+		);
+	}
+
 	.size-small .front {
 		font-size: 1.5rem;
 		padding: 0.75rem 1rem;
 		font-weight: 500;
 		border-radius: 8px;
 		transform: translateY(-4px);
+	}
+
+	.label {
+		background: linear-gradient(
+			305deg,
+			oklch(68% 30% var(--second-hue)),
+			oklch(68% 20% var(--hue)) 60%
+		);
+		background-clip: text;
+		-webkit-text-fill-color: transparent;
+	}
+
+	.fade-top .label {
+		background: linear-gradient(
+			115deg,
+			oklch(68% 20% var(--second-hue)),
+			oklch(68% 30% var(--hue)) 60%
+		);
+		background-clip: text;
+		-webkit-text-fill-color: transparent;
 	}
 
 	.pushable:hover {
