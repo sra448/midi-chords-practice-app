@@ -7,7 +7,7 @@
 		unAliasNote
 	} from '$lib/utils/noteHelpers';
 	import Stave from '$lib/ui/Stave.svelte';
-	// import Keys from '$lib/ui/Keys.svelte';
+	import Keys from '$lib/ui/Keys.svelte';
 	import Device from '$lib/ui/Device.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import ScaleSelector from '$lib/components/ScaleSelector.svelte';
@@ -15,20 +15,21 @@
 	import { playNote } from '$lib/utils/playHelpers';
 	import ScaleButton from '$lib/components/ScaleButton.svelte';
 	import ScaleDiv from '$lib/components/ScaleDiv.svelte';
+	import FullKeyBoard from '$lib/ui/FullKeyBoard.svelte';
 
-	const mode = $state({
+	const appState = $state({
 		tonic: 'C',
-		current: 'major',
+		scale: 'major',
 		selectorShown: false
 	});
 
-	const scale = $derived(Scale.get([`${mode.tonic}4`, mode.current]));
+	const scale = $derived(Scale.get([`${appState.tonic}4`, appState.scale]));
 	const trebleNotes = $derived([...scale.notes]);
 	const bassNotes = $derived(
 		[...scale.notes.map(decreaseOctave)].map(decreaseOctave)
 	);
 	const keySignature = $derived(
-		getKeySignature(`${mode.tonic} ${mode.current}`)
+		getKeySignature(`${appState.tonic} ${appState.scale}`)
 	);
 
 	let audioContext = $state(null as AudioContext | null);
@@ -39,15 +40,15 @@
 		}
 	});
 
-	$effect(() => {
-		if (audioContext !== null) {
-			trebleNotes.forEach((note, i) => {
-				setTimeout(() => {
-					playNote(`${note}`, audioContext!);
-				}, i * 75);
-			});
-		}
-	});
+	// $effect(() => {
+	// 	if (audioContext !== null) {
+	// 		trebleNotes.forEach((note, i) => {
+	// 			setTimeout(() => {
+	// 				playNote(`${note}`, audioContext!);
+	// 			}, i * 75);
+	// 		});
+	// 	}
+	// });
 
 	function decreaseOctave(note: string) {
 		const [name, octave] = note.split(/(\d+)/);
@@ -55,10 +56,12 @@
 	}
 
 	$effect(() => {
-		const [third] = [3].map(Scale.degrees(`${mode.tonic} ${mode.current}`));
+		const [third] = [3].map(
+			Scale.degrees(`${appState.tonic} ${appState.scale}`)
+		);
 		document.documentElement.style.setProperty(
 			'--hue',
-			`${HUE_BY_NOTE[mode.tonic]}`
+			`${HUE_BY_NOTE[appState.tonic]}`
 		);
 		document.documentElement.style.setProperty(
 			'--hue-third',
@@ -67,23 +70,26 @@
 	});
 </script>
 
-{#if mode.selectorShown}
+{#if appState.selectorShown}
 	<div class="drawer-container" in:fly={{ y: -40, duration: 150 }}>
-		<ScaleSelector bind:tonic={mode.tonic} bind:scaleName={mode.current} />
+		<ScaleSelector
+			bind:tonic={appState.tonic}
+			bind:scaleName={appState.scale}
+		/>
 	</div>
 {/if}
 
 <main>
 	<header>
-		<div style="view-transition-name: current-scale;">
+		<div style="view-transition-name: scale-scale;">
 			<ScaleButton
 				size="medium"
-				name="{mode.tonic} {mode.current}"
-				onClick={() => (mode.selectorShown = !mode.selectorShown)}
+				name="{appState.tonic} {appState.scale}"
+				onClick={() => (appState.selectorShown = !appState.selectorShown)}
 			/>
 		</div>
 
-		<ScaleDiv scaleName={`${mode.tonic} ${mode.current}`}>
+		<ScaleDiv scaleName={`${appState.tonic} ${appState.scale}`}>
 			{#each scale.notes as note (unAliasNote(note))}
 				{@const noteNoOctave = note.substring(0, note.length - 1)}
 				<div
@@ -109,15 +115,19 @@
 		<!-- <Keys notes={scale.notes} /> -->
 	</header>
 
-	<section>
+	<!-- <section>
+		<Device />
+	</section> -->
+
+	<section style="flex: 1; display: flex; flex-direction: column;">
 		<div class="staves">
 			<Stave notes={trebleNotes} {keySignature} />
 			<Stave notes={bassNotes} {keySignature} clef="bass" />
 		</div>
 	</section>
 
-	<section style="flex: 1; display: flex; flex-direction: column;">
-		<Device />
+	<section class="keyboard-section">
+		<FullKeyBoard />
 	</section>
 </main>
 
@@ -164,5 +174,11 @@
 		background-color: white;
 		border-radius: 1rem;
 		padding: 1rem;
+	}
+
+	.keyboard-section {
+		margin-top: auto;
+		padding: 0;
+		height: 7rem;
 	}
 </style>
