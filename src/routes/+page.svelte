@@ -1,25 +1,17 @@
 <script lang="ts">
 	import { Scale } from 'tonal';
 
-	import {
-		getKeySignature,
-		HUE_BY_NOTE,
-		unAliasNote
-	} from '$lib/utils/noteHelpers';
-	import Stave from '$lib/ui/Stave.svelte';
-	import Keys from '$lib/ui/Keys.svelte';
-	import Device from '$lib/ui/Device.svelte';
+	import { getKeySignature, HUE_BY_NOTE } from '$lib/utils/noteHelpers';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
-	import ScaleSelector from '$lib/components/ScaleSelector.svelte';
-	import { fly } from 'svelte/transition';
-	import { playNote } from '$lib/utils/playHelpers';
-	import ScaleButton from '$lib/components/ScaleButton.svelte';
-	import ScaleDiv from '$lib/components/ScaleDiv.svelte';
+	import ChordSelector from '$lib/components/ChordSelector.svelte';
+	import { slide } from 'svelte/transition';
 	import FullKeyBoard from '$lib/ui/FullKeyBoard.svelte';
+	import CurrentChord from '$lib/ui/CurrentChord.svelte';
+	import Key from '$lib/ui/Key.svelte';
 
 	const appState = $state({
 		tonic: 'C',
-		scale: 'major',
+		scale: 'major' as 'major' | 'minor',
 		selectorShown: false
 	});
 
@@ -64,71 +56,60 @@
 			`${HUE_BY_NOTE[appState.tonic]}`
 		);
 		document.documentElement.style.setProperty(
-			'--hue-third',
+			'--hue-second',
 			`${HUE_BY_NOTE[third]}`
 		);
 	});
 </script>
 
-{#if appState.selectorShown}
-	<div class="drawer-container" in:fly={{ y: -40, duration: 150 }}>
-		<ScaleSelector
-			bind:tonic={appState.tonic}
-			bind:scaleName={appState.scale}
-		/>
-	</div>
-{/if}
-
 <main>
 	<header>
-		<div style="view-transition-name: scale-scale;">
-			<ScaleButton
+		<div>
+			<FancyButton
+				text="Select Key"
 				size="medium"
-				name="{appState.tonic} {appState.scale}"
-				onClick={() => (appState.selectorShown = !appState.selectorShown)}
+				onclick={() => {
+					document.startViewTransition(() => {
+						appState.selectorShown = !appState.selectorShown;
+					});
+				}}
 			/>
 		</div>
-
-		<ScaleDiv scaleName={`${appState.tonic} ${appState.scale}`}>
-			{#each scale.notes as note (unAliasNote(note))}
-				{@const noteNoOctave = note.substring(0, note.length - 1)}
-				<div
-					style="view-transition-name: pitch-{unAliasNote(noteNoOctave).replace(
-						'#',
-						's'
-					)};"
-				>
-					<FancyButton
-						text={noteNoOctave}
-						hue={HUE_BY_NOTE[noteNoOctave]}
-						size="small"
-						onclick={() => {
-							if (audioContext) {
-								playNote(note, audioContext);
-							}
-						}}
-					/>
-				</div>
-			{/each}
-		</ScaleDiv>
-
-		<!-- <Keys notes={scale.notes} /> -->
 	</header>
+
+	{#if appState.selectorShown}
+		<section>
+			<div class="drawer-container" transition:slide={{ duration: 150 }}>
+				<ChordSelector
+					bind:tonic={appState.tonic}
+					bind:scaleName={appState.scale}
+				/>
+			</div>
+		</section>
+	{/if}
 
 	<!-- <section>
 		<Device />
 	</section> -->
 
-	<section style="flex: 1; display: flex; flex-direction: column;">
+	<!-- <section style="flex: 1; display: flex; flex-direction: column;">
 		<div class="staves">
 			<Stave notes={trebleNotes} {keySignature} />
 			<Stave notes={bassNotes} {keySignature} clef="bass" />
 		</div>
+	</section> -->
+
+	<section>
+		<Key tonic={appState.tonic} scaleName={appState.scale} />
 	</section>
 
-	<section class="keyboard-section">
-		<FullKeyBoard />
+	<section>
+		<CurrentChord />
 	</section>
+
+	<div class="keyboard-section">
+		<FullKeyBoard />
+	</div>
 </main>
 
 <style>
@@ -144,6 +125,12 @@
 		flex-direction: column;
 		font-family: system-ui;
 		height: 100%;
+
+		background: linear-gradient(
+			93deg,
+			oklch(98% 14% var(--hue)),
+			oklch(98% 14% var(--hue-second))
+		);
 
 		> section,
 		> header {
@@ -163,17 +150,19 @@
 		}
 	}
 
-	.drawer-container {
-		position: fixed;
-		top: 7rem;
-		left: 1rem;
-		right: 1rem;
-	}
-
-	.staves {
-		background-color: white;
+	section {
+		margin-bottom: 1rem;
+		/* background-color: rgba(255 255 255 / 0.5); */
+		box-shadow: inset 0 4px 6px rgba(0, 0, 0, 0.1);
 		border-radius: 1rem;
-		padding: 1rem;
+		padding: 2rem;
+		margin: 1rem;
+
+		background: linear-gradient(
+			93deg,
+			oklch(93% 14% var(--hue)) 20%,
+			oklch(93% 14% var(--hue-second))
+		);
 	}
 
 	.keyboard-section {

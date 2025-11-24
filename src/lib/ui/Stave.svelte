@@ -1,12 +1,11 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
-	import { HUE_BY_NOTE } from '$lib/utils/noteHelpers';
 	import Vex, { Accidental } from 'vexflow';
 
 	const { Renderer, Stave, StaveNote, Voice, Formatter } = Vex.Flow;
 
 	type Props = {
-		notes: string[];
+		notes: string[][];
 		keySignature?: string;
 		clef?: 'treble' | 'bass' | 'alto' | 'tenor';
 	};
@@ -40,42 +39,51 @@
 		stave.addClef(clef);
 		stave.setContext(renderContext).draw();
 
+		const slotWidth = divRef.clientWidth / (notes.length + 1);
+		stave.setNoteStartX(stave.getX() + slotWidth);
+
 		const actualNotes = notes.map((n) => getStaveNote(n, clef));
 		const voice = new Voice({
-			num_beats: actualNotes.length + 1,
+			num_beats: 4 * actualNotes.length,
 			beat_value: 4
 		});
-		voice
-			.addTickables([
-				new StaveNote({ keys: ['b/4'], duration: 'qr' }),
-				...actualNotes
-			])
-			.setMode(Voice.Mode.STRICT);
+		voice.addTickables(actualNotes).setMode(Voice.Mode.STRICT);
 
-		new Formatter().joinVoices([voice]).format([voice], divRef?.clientWidth);
+		new Formatter()
+			.joinVoices([voice])
+			.format([voice], slotWidth * notes.length);
 		voice.draw(renderContext, stave);
 	});
 
-	function getStaveNote(note: string, clef: string) {
-		const noteParts = note.match(/^([A-Ga-g])([#b♯♭]*)(\d?)$/);
-		const [, noteName, accidental, octave] = noteParts!;
-		const noteStr = `${noteName}${accidental ?? ''}/${octave ?? 4}`;
+	function getStaveNote(notes: string[], clef: string) {
+		const mappedNotes = notes.map((note) => {
+			const noteParts = note.match(/^([A-Ga-g])([#b♯♭]*)(\d?)$/);
+			const [, noteName, accidental, octave] = noteParts!;
 
-		const staveNote = new StaveNote({
-			keys: [noteStr],
-			duration: 'q',
-			clef,
-			stem_direction:
-				clef === 'treble' ? (+octave < 5 ? 1 : -1) : +octave < 3 ? 1 : -1
+			return [
+				`${noteName}${accidental}/${octave !== '' ? octave : 4}`,
+				accidental !== ''
+					? accidental.replace('♯', '#').replace('♭', 'b')
+					: null
+			] as const;
 		});
 
-		if (accidental) {
-			staveNote.addModifier(
-				new Accidental(accidental).setStyle({
-					fillStyle: 'oklch(70% 30% var(--hue))'
-				})
-			);
-		}
+		const staveNote = new StaveNote({
+			keys: mappedNotes.map((mn) => mn[0]),
+			duration: 'w',
+			clef
+		});
+
+		mappedNotes.forEach(([, accidental], index) => {
+			if (accidental) {
+				staveNote.addModifier(
+					new Accidental(accidental).setStyle({
+						fillStyle: 'oklch(70% 30% var(--hue))'
+					}),
+					index
+				);
+			}
+		});
 
 		return staveNote;
 	}

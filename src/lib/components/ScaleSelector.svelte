@@ -40,7 +40,7 @@
 		<div class="simple">
 			{#each simpleScales as scales}
 				<div class="notes">
-					{#each scales as name}
+					{#each scales as name (name)}
 						<ScaleButton
 							{name}
 							tonicOnly
@@ -92,12 +92,7 @@
 <style>
 	.mode-selector {
 		padding: 2rem;
-		background-color: white;
-		border-radius: 1rem;
-		box-shadow: 0 0 20px oklch(80% 15% var(--hue) / 0.2);
-		border-bottom: solid 3px oklch(90% 10% var(--hue));
 		max-height: 70vh;
-		overflow: scroll;
 	}
 
 	.filters {

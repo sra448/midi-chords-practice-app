@@ -36,8 +36,9 @@ export const NOTE_NAMES = SEMITONE_ALIASES.flat().filter(
 );
 
 export const HUE_BY_NOTE = Object.fromEntries(
-	SEMITONE_ALIASES.flatMap((names, i) =>
-		names.map((name) => [name, -(i * 150 - 30) % 360])
+	SEMITONE_ALIASES.flatMap(
+		// (names, i) => names.map((name) => [name, -(i * 30) % 360])
+		(names, i) => names.map((name) => [name, -(i * 150 - 30) % 360])
 	)
 );
 
